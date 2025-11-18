@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Street Fighter 2-Player Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 50%, #8B7355 50%, #654321 100%);
+            border-radius: 10px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            border: 3px solid #333;
+        }
+
+        #gameCanvas {
+            border-radius: 7px;
+        }
+
+        #healthBars {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .playerHealth {
+            width: 350px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #fff;
+            border-radius: 10px;
+            padding: 5px;
+        }
+
+        .healthBar {
+            height: 25px;
+            background: #ff4444;
+            border-radius: 5px;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .healthBar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .player2 .healthBar {
+            background: #4444ff;
+        }
+
+        .playerName {
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        #gameScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            border-radius: 7px;
+        }
+
+        #gameScreen h1 {
+            color: #FFD700;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8), 0 0 10px #FFD700; }
+            to { text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8), 0 0 20px #FFD700, 0 0 30px #FFA500; }
+        }
+
+        #startBtn, #restartBtn {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #333;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            margin: 10px;
+        }
+
+        #startBtn:hover, #restartBtn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(255, 215, 0, 0.6);
+        }
+
+        #controls {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .controlSection {
+            margin: 10px 0;
+        }
+
+        .controlSection h3 {
+            color: #FFD700;
+            margin-bottom: 5px;
+        }
+
+        .winnerText {
+            color: #FFD700;
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #timer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 2px solid #FFD700;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div id="healthBars">
+            <div class="playerHealth player1">
+                <div class="playerName">Player 1</div>
+                <div class="healthBar" id="player1Health" style="width: 100%"></div>
+            </div>
+            <div class="playerHealth player2">
+                <div class="playerName">Player 2</div>
+                <div class="healthBar" id="player2Health" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <div id="timer">60</div>
+
+        <div id="gameScreen">
+            <h1>STREET FIGHTER</h1>
+            <button id="startBtn">START GAME</button>
+            <div id="controls">
+                <div class="controlSection">
+                    <h3>Player 1 (Red Fighter)</h3>
+                    <p>Move: W A S D | Punch: F | Kick: G</p>
+                </div>
+                <div class="controlSection">
+                    <h3>Player 2 (Blue Fighter)</h3>
+                    <p>Move: Arrow Keys | Punch: K | Kick: L</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameScreen = document.getElementById('gameScreen');
+        const startBtn = document.getElementById('startBtn');
+        const player1Health = document.getElementById('player1Health');
+        const player2Health = document.getElementById('player2Health');
+        const timerElement = document.getElementById('timer');
+
+        let gameState = 'start';
+        let gameTime = 60;
+        let gameTimer = null;
+
+        // Player objects
+        const player1 = {
+            x: 150,
+            y: 350,
+            width: 60,
+            height: 100,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: -15,
+            health: 100,
+            maxHealth: 100,
+            isAttacking: false,
+            attackType: '',
+            attackCooldown: 0,
+            facing: 'right',
+            color: '#ff4444',
+            isJumping: false
+        };
+
+        const player2 = {
+            x: 590,
+            y: 350,
+            width: 60,
+            height: 100,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: -15,
+            health: 100,
+            maxHealth: 100,
+            isAttacking: false,
+            attackType: '',
+            attackCooldown: 0,
+            facing: 'left',
+            color: '#4444ff',
+            isJumping: false
+        };
+
+        // Input handling
+        const keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Draw player
+        function drawPlayer(player, playerNum) {
+            ctx.save();
+            
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.ellipse(player.x + player.width/2, 450, player.width/2, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Body
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Head
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y - 15, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eyes
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2 - 8, player.y - 18, 4, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width/2 + 8, player.y - 18, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Pupils
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2 - 8, player.y - 18, 2, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width/2 + 8, player.y - 18, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw attack effect
+            if (player.isAttacking) {
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#FFD700';
+                
+                if (player.attackType === 'punch') {
+                    // Punch effect
+                    let punchX = player.facing === 'right' ? player.x + player.width : player.x - 20;
+                    ctx.strokeRect(punchX - 5, player.y + 30, 25, 20);
+                } else if (player.attackType === 'kick') {
+                    // Kick effect
+                    let kickX = player.facing === 'right' ? player.x + player.width : player.x - 30;
+                    ctx.strokeRect(kickX - 5, player.y + 60, 35, 15);
+                }
+            }
+            
+            ctx.restore();
+        }
+
+        // Draw background
+        function drawBackground() {
+            // Ground
+            ctx.fillStyle = '#654321';
+            ctx.fillRect(0, 450, canvas.width, 50);
+            
+            // Ground line
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 450);
+            ctx.lineTo(canvas.width, 450);
+            ctx.stroke();
+        }
+
+        // Handle input
+        function handleInput() {
+            // Player 1 controls
+            if (keys['a']) {
+                player1.velocityX = -player1.speed;
+                player1.facing = 'left';
+            } else if (keys['d']) {
+                player1.velocityX = player1.speed;
+                player1.facing = 'right';
+            } else {
+                player1.velocityX *= 0.8;
+            }
+
+            if (keys['w'] && !player1.isJumping) {
+                player1.velocityY = player1.jumpPower;
+                player1.isJumping = true;
+            }
+
+            if (keys['f'] && player1.attackCooldown <= 0) {
+                player1.isAttacking = true;
+                player1.attackType = 'punch';
+                player1.attackCooldown = 20;
+                checkAttackHit(player1, player2, 10, 15);
+            }
+
+            if (keys['g'] && player1.attackCooldown <= 0) {
+                player1.isAttacking = true;
+                player1.attackType = 'kick';
+                player1.attackCooldown = 25;
+                checkAttackHit(player1, player2, 15, 20);
+            }
+
+            // Player 2 controls
+            if (keys['arrowleft']) {
+                player2.velocityX = -player2.speed;
+                player2.facing = 'left';
+            } else if (keys['arrowright']) {
+                player2.velocityX = player2.speed;
+                player2.facing = 'right';
+            } else {
+                player2.velocityX *= 0.8;
+            }
+
+            if (keys['arrowup'] && !player2.isJumping) {
+                player2.velocityY = player2.jumpPower;
+                player2.isJumping = true;
+            }
+
+            if (keys['k'] && player2.attackCooldown <= 0) {
+                player2.isAttacking = true;
+                player2.attackType = 'punch';
+                player2.attackCooldown = 20;
+                checkAttackHit(player2, player1, 10, 15);
+            }
+
+            if (keys['l'] && player2.attackCooldown <= 0) {
+                player2.isAttacking = true;
+                player2.attackType = 'kick';
+                player2.attackCooldown = 25;
+                checkAttackHit(player2, player1, 15, 20);
+            }
+        }
+
+        // Check attack hit
+        function checkAttackHit(attacker, defender, damage, range) {
+            let attackX = attacker.facing === 'right' ? attacker.x + attacker.width : attacker.x - range;
+            let attackY = attacker.y;
+            let attackWidth = range;
+            let attackHeight = attacker.height;
+
+            if (attackX < defender.x + defender.width &&
+                attackX + attackWidth > defender.x &&
+                attackY < defender.y + defender.height &&
+                attackY + attackHeight > defender.y) {
+                
+                defender.health -= damage;
+                defender.health = Math.max(0, defender.health);
+                
+                // Knockback
+                let knockbackDirection = attacker.facing === 'right' ? 1 : -1;
+                defender.velocityX = knockbackDirection * 8;
+                defender.velocityY = -5;
+                
+                updateHealthBars();
+            }
+        }
+
+        // Update physics
+        function updatePhysics(player) {
+            // Apply gravity
+            player.velocityY += 0.8;
+            
+            // Update position
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // Ground collision
+            if (player.y + player.height >= 450) {
+                player.y = 450 - player.height;
+                player.velocityY = 0;
+                player.isJumping = false;
+            }
+            
+            // Wall boundaries
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            
+            // Update attack cooldown
+            if (player.attackCooldown > 0) {
+                player.attackCooldown--;
+            } else {
+                player.isAttacking = false;
+            }
+        }
+
+        // Update health bars
+        function updateHealthBars() {
+            player1Health.style.width = `${(player1.health / player1.maxHealth) * 100}%`;
+            player2Health.style.width = `${(player2.health / player2.maxHealth) * 100}%`;
+        }
+
+        // Check game over
+        function checkGameOver() {
+            let winner = null;
+            let winnerText = '';
+            
+            if (player1.health <= 0) {
+                winner = 'Player 2';
+                winnerText = 'Player 2 Wins!';
+            } else if (player2.health <= 0) {
+                winner = 'Player 1';
+                winnerText = 'Player 1 Wins!';
+            } else if (gameTime <= 0) {
+                // Time's up - player with more health wins
+                if (player1.health > player2.health) {
+                    winner = 'Player 1';
+                    winnerText = 'Player 1 Wins!';
+                } else if (player2.health > player1.health) {
+                    winner = 'Player 2';
+                    winnerText = 'Player 2 Wins!';
+                } else {
+                    winnerText = 'Draw!';
+                }
+            }
+            
+            if (winner || gameTime <= 0) {
+                gameState = 'gameOver';
+                clearInterval(gameTimer);
+                showGameOver(winnerText);
+            }
+        }
+
+        // Show game over screen
+        function showGameOver(winnerText) {
+            gameScreen.style.display = 'flex';
+            gameScreen.innerHTML = `
+                <div class="winnerText">${winnerText}</div>
+                <button id="restartBtn" onclick="restartGame()">PLAY AGAIN</button>
+                <div class="controlSection" style="color: white; text-align: center;">
+                    <h3>Final Score</h3>
+                    <p>Player 1: ${player1.health}% Health</p>
+                    <p>Player 2: ${player2.health}% Health</p>
+                </div>
+            `;
+        }
+
+        // Start game
+        function startGame() {
+            gameState = 'playing';
+            gameTime = 60;
+            player1.health = player1.maxHealth;
+            player2.health = player2.maxHealth;
+            player1.x = 150;
+            player1.y = 350;
+            player2.x = 590;
+            player2.y = 350;
+            
+            gameScreen.style.display = 'none';
+            updateHealthBars();
+            
+            // Start timer
+            gameTimer = setInterval(() => {
+                gameTime--;
+                timerElement.textContent = gameTime;
+                checkGameOver();
+            }, 1000);
+        }
+
+        // Restart game
+        function restartGame() {
+            startGame();
+        }
+
+        // Game loop
+        function gameLoop() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw everything
+            drawBackground();
+            drawPlayer(player1, 1);
+            drawPlayer(player2, 2);
+            
+            if (gameState === 'playing') {
+                handleInput();
+                updatePhysics(player1);
+                updatePhysics(player2);
+                checkGameOver();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+
+        // Start game loop
+        gameLoop();
+    </script>
+</body>
+</html>
